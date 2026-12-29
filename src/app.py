@@ -5,7 +5,7 @@ A super simple FastAPI application that allows students to view and sign up
 for extracurricular activities at Mergington High School.
 """
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
 import os
@@ -48,7 +48,8 @@ def root():
 
 
 @app.get("/activities")
-def get_activities():
+def get_activities(response: Response):
+    response.headers["Cache-Control"] = "no-store"
     return activities
 
 
@@ -62,7 +63,7 @@ def signup_for_activity(activity_name: str, email: str):
     # Get the specific activity
     activity = activities[activity_name]
 
-# Validate student is not already signed up
+    # Validate student is not already signed up
     if email in activity["participants"]:
         raise HTTPException(status_code=400, detail="Student is already signed up for this activity")
 
@@ -79,7 +80,12 @@ def unregister_from_activity(activity_name: str, email: str):
 
     activity = activities[activity_name]
     if email not in activity["participants"]:
-        raise HTTPException(status_code=404, detail="Student is not signed up for this activity")
+        raise HTTPException(
+            status_code=404,
+            detail="Student is not signed up for this activity",
+        )
 
-    activity["participants"].remove(email)
+    activity["participants"] = [
+        participant for participant in activity["participants"] if participant != email
+    ]
     return {"message": f"Unregistered {email} from {activity_name}"}
